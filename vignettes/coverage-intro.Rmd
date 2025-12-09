@@ -1,0 +1,469 @@
+---
+title: "Coverage: Introduction"
+author: "Package authors"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{coverage: Introduction}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(eval = TRUE, echo = TRUE, fig.width = 10, fig.height = 8)
+```
+
+# Introduction
+
+This vignette demonstrates the `coverage` package for computing confidence intervals
+for the difference between two independent proportions. The package implements all
+11 methods from Chapter 4 of Pradhan et al. (2022), plus 6 additional methods
+(4 zero-correction methods and 2 formal Bayesian methods), providing comprehensive
+tools for statistical analysis in clinical trials, epidemiology, and medical research.
+
+## What This Package Does
+
+The `coverage` package provides:
+
+- **17 CI methods** for difference of two proportions (p1 - p2)
+  - 11 classical methods (Wald, Newcombe, Exact, etc.)
+  - 4 zero-correction methods (Brown-Li Jeffreys, Hauck-Anderson, Haldane, Jeffreys-Perks)
+  - 2 formal Bayesian methods (Bayes-Tail, Bayes-HPD)
+- **Coverage probability analysis** to evaluate method performance
+- **Method selection guidance** based on your study design
+- **Visualization tools** for comparing methods and coverage properties
+- **Special handling** for zero counts and extreme proportions
+- **Bayesian inference** with flexible prior specification
+
+# Basic Usage
+
+## Example 1: Simple Two-Group Comparison
+
+Let's start with a small example comparing success rates between two treatments:
+
+```{r basic-example}
+library(coverage)
+
+# Treatment A: 3 successes out of 7 patients (42.9%)
+# Treatment B: 1 success out of 7 patients (14.3%)
+# Difference: 28.6 percentage points
+
+res <- compute_diff_ci(x1 = 3, n1 = 7, x2 = 1, n2 = 7, alpha = 0.05)
+print_diff_ci_summary(res)
+```
+
+### Interpreting the Results
+
+The output shows:
+
+- **Lower/Upper**: 95% confidence interval bounds
+- **Estimate**: Point estimate (p̂₁ - p̂₂)
+- **Width**: Interval width (precision indicator - narrower is more precise)
+
+## Example 2: Clinical Trial with Larger Sample
+
+A more realistic clinical trial comparing drug efficacy:
+
+```{r clinical-trial}
+# Drug A: 78 out of 150 patients improved (52%)
+# Drug B: 62 out of 150 patients improved (41.3%)
+
+res_clinical <- compute_diff_ci(x1 = 78, n1 = 150, x2 = 62, n2 = 150)
+print_diff_ci_summary(res_clinical)
+```
+
+### Visual Comparison of Methods
+
+```{r plot-clinical, fig.width=8, fig.height=5}
+plot_diff_ci_comparison(res_clinical)
+```
+
+The plot shows:
+
+- All intervals contain the point estimate (marked as dots)
+- Methods vary in width - narrower intervals are more precise
+- Some methods (Exact, Newcombe) are more conservative (wider)
+
+## Example 3: Specific Method Selection
+
+For regulatory submissions or specific scenarios, you can compute only selected methods:
+
+```{r specific-methods}
+# Compute only recommended methods for regulatory approval
+res_reg <- compute_diff_ci(
+  x1 = 78, n1 = 150,
+  x2 = 62, n2 = 150,
+  methods = c("Exact", "Newcombe", "Miettinen-Nurminen")
+)
+print_diff_ci_summary(res_reg)
+```
+
+## Example 4: Small Sample Study
+
+Small samples require special methods:
+
+```{r small-sample}
+# Pilot study: 4 vs 1 successes out of 10 patients each
+res_small <- compute_diff_ci(x1 = 4, n1 = 10, x2 = 1, n2 = 10)
+print_diff_ci_summary(res_small)
+```
+
+**Key observations for small samples:**
+
+- Wald method may produce poor results (wide or invalid bounds)
+- Miettinen-Nurminen and Newcombe are recommended
+- Exact method is conservative but guarantees coverage
+
+## Example 5: Rare Events
+
+For rare events or extreme proportions:
+
+```{r rare-events}
+# Adverse events: 1 event in 500 patients vs 0 in 500
+res_rare <- compute_diff_ci(
+  x1 = 1, n1 = 500,
+  x2 = 0, n2 = 500,
+  methods = c("Logit", "Exact", "Miettinen-Nurminen")
+)
+print_diff_ci_summary(res_rare)
+```
+
+**For extreme proportions (p < 0.05 or p > 0.95):**
+
+- Logit transformation method is recommended
+- Exact method is conservative but reliable
+- Avoid Wald for extreme proportions
+
+## Example 5b: Zero Counts with New Methods
+
+The package includes 4 additional methods specifically designed for handling zero counts:
+
+```{r zero-counts}
+# Challenging scenario: 3 events vs 0 events in small samples
+res_zero <- compute_diff_ci(
+  x1 = 3, n1 = 20,
+  x2 = 0, n2 = 20,
+  methods = c("Brown-Li Jeffreys", "Hauck-Anderson", "Haldane", "Jeffreys-Perks")
+)
+print_diff_ci_summary(res_zero)
+```
+
+**New methods for zero counts:**
+
+- **Brown-Li Jeffreys (BLJ)**: Bayesian approach, adds 0.5 to x and 1 to n
+- **Hauck-Anderson (HA)**: Score-based with variance correction (adds 0.5/n)
+- **Haldane**: Classic method, adds 0.5 to all cells symmetrically
+- **Jeffreys-Perks (JP)**: Conservative Bayesian, adds 0.5 to successes only
+
+## Example 5c: Formal Bayesian Credible Intervals
+
+The package now includes formal Bayesian methods with explicit prior specification:
+
+```{r bayesian-methods}
+# Same scenario: 3 events vs 0 events
+# Use formal Bayesian methods with Jeffreys prior (default: a=0.5, b=0.5)
+res_bayes <- compute_diff_ci(
+  x1 = 3, n1 = 20,
+  x2 = 0, n2 = 20,
+  methods = c("Bayes-Tail", "Bayes-HPD", "Brown-Li Jeffreys")
+)
+print_diff_ci_summary(res_bayes)
+```
+
+**Bayesian methods:**
+
+- **Bayes-Tail**: Equal-tailed Bayesian credible interval
+  - Uses beta-binomial conjugate analysis
+  - Default: Jeffreys non-informative prior (Beta(0.5, 0.5))
+  - Symmetric credible interval (cuts equal probability from each tail)
+  - Probabilistic interpretation: 95% probability that true difference is in interval
+
+- **Bayes-HPD**: Highest Posterior Density interval
+  - Shortest possible Bayesian credible interval
+  - Optimal for skewed posterior distributions
+  - More informative than equal-tailed when posterior is asymmetric
+  - Satisfies HPD property: all points inside have higher density than points outside
+
+**Key differences from frequentist methods:**
+
+- Direct probability statements about parameters
+- Can incorporate prior information
+- Natural handling of boundary cases
+- No reliance on asymptotic approximations
+
+## Interpreting Results
+
+The `compute_diff_ci()` result contains lower and upper limits, the point
+estimate, and the CI width for each method. Use `print_diff_ci_summary()` to
+see a concise table. Methods such as Newcombe and Miettinen–Nurminen are
+recommended for small samples, while Agresti–Caffo and Mee are simple and fast.
+
+# Method Selection Guide
+
+## When to Use Which Method?
+
+| Scenario | Recommended Methods | Why |
+|----------|---------------------|-----|
+| **General purpose** | Newcombe, Miettinen-Nurminen | Excellent coverage across scenarios |
+| **Small samples (n < 30)** | Miettinen-Nurminen, Newcombe | Best small-sample properties |
+| **Extreme proportions** | Logit, Exact, Brown-Li Jeffreys | Handle boundary cases well |
+| **Zero counts** | Brown-Li Jeffreys, Haldane, Bayes-Tail | Specifically designed for zeros |
+| **Regulatory approval** | Exact, Bayes-Tail | Guaranteed coverage, FDA-accepted |
+| **Non-inferiority trials** | Miettinen-Nurminen | Designed for hypothesis testing |
+| **Bayesian approach** | Bayes-Tail, Bayes-HPD | Formal Bayesian inference |
+| **Bayesian-inspired** | Brown-Li Jeffreys, Jeffreys-Perks | Implicit prior, easy to use |
+| **Asymmetric posteriors** | Bayes-HPD | Shortest credible interval |
+| **Prior incorporation** | Bayes-Tail, Bayes-HPD | Can specify informative priors |
+| **Simple & fast** | Agresti-Caffo, Score, Haldane | Easy to implement, good coverage |
+| **Large samples (n > 100)** | Any method acceptable | Asymptotic methods converge |
+
+# Coverage Probability Analysis
+
+Coverage probability measures how often a CI method captures the true parameter.
+Good methods maintain coverage near the nominal level (e.g., 95%) across different scenarios.
+
+## Example 6: Coverage Across Different p1 Values
+
+Test how coverage changes as p1 varies (with p2 fixed):
+
+```{r coverage-vs-p1, eval=TRUE, fig.width=9, fig.height=6}
+# Compute coverage for p1 ranging from 0.10 to 0.90
+# (Using small n_sim for vignette speed; use 5000+ for research)
+# Using all 15 methods for comprehensive coverage analysis
+coverage_df <- compute_coverage_vs_p1(
+  p2_fixed = 0.3,
+  n = 50,
+  p1_min = 0.10,
+  p1_max = 0.90,
+  p1_steps = 15,
+  alpha = 0.05,
+  n_sim = 200,
+  methods = "all",
+  verbose = FALSE
+)
+
+# Plot coverage curves
+plot_coverage_vs_p1(coverage_df, p2_fixed = 0.3, n = 50)
+```
+
+**Interpreting the coverage plot:**
+
+- The red dashed line shows the nominal 95% coverage
+- Methods close to this line perform well
+- Methods far below are under-covering (Type I error inflation)
+- Methods far above are over-covering (too conservative)
+
+## Example 7: Comparing Coverage by Sample Size
+
+How does sample size affect coverage?
+
+```{r coverage-by-n, eval=FALSE}
+# Compare coverage for different sample sizes
+# (Set eval=FALSE for vignette speed; run manually for full analysis)
+plot_coverage_by_sample_size(
+  p1_true = 0.4,
+  p2_true = 0.5,
+  alpha = 0.05,
+  n_sim = 1000,
+  methods = c("Newcombe", "Miettinen-Nurminen", "Exact")
+)
+```
+
+**Expected results:**
+
+- Small samples (n < 30): More variation in coverage
+- Large samples (n > 100): Coverage stabilizes near nominal level
+- All methods converge with increasing sample size
+
+## Example 8: Method Performance Summary
+
+Compute and summarize coverage for a specific scenario:
+
+```{r coverage-summary, eval=FALSE}
+# Detailed coverage analysis for balanced design
+results <- compute_coverage_all(
+  p1_true = 0.4,
+  p2_true = 0.5,
+  n1 = 100,
+  n2 = 100,
+  alpha = 0.05,
+  n_sim = 2000,
+  methods = "recommended"
+)
+
+print_coverage_report(results)
+```
+
+# Advanced Examples
+
+## Example 9: Non-Inferiority Trial
+
+Testing if a new treatment is non-inferior to standard treatment:
+
+```{r non-inferiority, eval=TRUE}
+# New treatment: 67/100 success rate (67%)
+# Standard: 70/100 success rate (70%)
+# Non-inferiority margin: -10% (new should not be >10% worse)
+
+res_ni <- compute_diff_ci(
+  x1 = 67, n1 = 100,
+  x2 = 70, n2 = 100,
+  methods = c("Miettinen-Nurminen", "Newcombe")
+)
+print_diff_ci_summary(res_ni)
+
+# Check non-inferiority: Lower bound > -0.10?
+ni_margin <- -0.10
+cat("\nNon-Inferiority Test:\n")
+cat(sprintf("NI Margin: %.3f\n", ni_margin))
+cat(sprintf("Miettinen-Nurminen Lower Bound: %.3f\n", res_ni$Lower[res_ni$Method == "Miettinen-Nurminen"]))
+cat(sprintf("Conclusion: %s\n",
+    ifelse(res_ni$Lower[res_ni$Method == "Miettinen-Nurminen"] > ni_margin,
+           "Non-inferior (Lower > Margin)",
+           "Cannot conclude non-inferiority")))
+```
+
+## Example 10: Vaccine Efficacy
+
+Calculate vaccine efficacy from a cohort study:
+
+```{r vaccine-efficacy, eval=TRUE}
+# Vaccinated: 150/5000 infections (3.0%)
+# Unvaccinated: 1200/5000 infections (24.0%)
+
+res_vax <- compute_diff_ci(
+  x1 = 150, n1 = 5000,
+  x2 = 1200, n2 = 5000,
+  methods = c("Newcombe", "Miettinen-Nurminen")
+)
+
+# Calculate vaccine efficacy: VE = 1 - (Risk_vax / Risk_unvax)
+p_vax <- 150/5000
+p_unvax <- 1200/5000
+ve_point <- (1 - p_vax/p_unvax) * 100
+
+cat(sprintf("\nVaccine Efficacy Analysis:\n"))
+cat(sprintf("Risk in vaccinated: %.2f%%\n", p_vax * 100))
+cat(sprintf("Risk in unvaccinated: %.2f%%\n", p_unvax * 100))
+cat(sprintf("Risk Difference: %.2f%% to %.2f%%\n",
+            res_vax$Lower[1] * 100, res_vax$Upper[1] * 100))
+cat(sprintf("Vaccine Efficacy: %.1f%%\n", ve_point))
+```
+
+## Example 11: Unequal Sample Sizes
+
+Different group sizes:
+
+```{r unequal-n, eval=TRUE}
+# Large control group, smaller treatment group
+# Treatment: 25/50 successes (50%)
+# Control: 180/400 successes (45%)
+
+res_unequal <- compute_diff_ci(
+  x1 = 25, n1 = 50,
+  x2 = 180, n2 = 400,
+  methods = c("Newcombe", "Miettinen-Nurminen", "Agresti-Caffo")
+)
+print_diff_ci_summary(res_unequal)
+```
+
+## Example 12: Multiple Comparisons
+
+Comparing several treatment groups:
+
+```{r multiple-comparisons, eval=TRUE}
+# Treatment A vs Control
+res_a <- compute_diff_ci(45, 100, 25, 100,
+                        methods = c("Newcombe", "Miettinen-Nurminen"),
+                        verbose = FALSE)
+
+# Treatment B vs Control
+res_b <- compute_diff_ci(38, 100, 25, 100,
+                        methods = c("Newcombe", "Miettinen-Nurminen"),
+                        verbose = FALSE)
+
+cat("\n=== Treatment A vs Control ===\n")
+print(res_a[res_a$Method == "Miettinen-Nurminen", ])
+
+cat("\n=== Treatment B vs Control ===\n")
+print(res_b[res_b$Method == "Miettinen-Nurminen", ])
+```
+
+# Customizing Plots
+
+## Adjusting Legend Position
+
+```{r plot-customization, eval=FALSE}
+# For ggplot users, nudge the legend further out:
+plot_coverage_vs_p1(coverage_df, p2_fixed = 0.3, n = 50, gg_legend_x = 1.08)
+
+# If the legend is clipped, increase the extra margin (in inches):
+plot_coverage_vs_p1(coverage_df, p2_fixed = 0.3, n = 50,
+                    extra_legend_margin_in = 0.5)
+
+# Combine both adjustments:
+plot_coverage_vs_p1(coverage_df, p2_fixed = 0.3, n = 50,
+                    extra_legend_margin_in = 0.5,
+                    gg_legend_x = 1.08)
+```
+
+# Summary of Key Functions
+
+| Function | Purpose |
+|----------|---------|
+| `compute_diff_ci()` | Compute all 15 CI methods (or selected subset) |
+| `print_diff_ci_summary()` | Print formatted summary table |
+| `plot_diff_ci_comparison()` | Visual comparison of CIs |
+| `compute_coverage_vs_p1()` | Coverage across p1 values |
+| `plot_coverage_vs_p1()` | Plot coverage curves |
+| `compute_coverage_all()` | Coverage for all methods |
+| `print_coverage_report()` | Detailed coverage report |
+| `get_method_selections()` | List available method groups |
+
+## All 17 Available Methods
+
+### Classical Methods (11):
+1. Wald
+2. Wald-CC
+3. Agresti-Caffo
+4. Newcombe
+5. Miettinen-Nurminen
+6. Score
+7. Tail-Area Likelihood
+8. Exact
+9. Arcsine
+10. Logit
+11. Mee
+
+### Zero-Correction Methods (4):
+12. **Brown-Li Jeffreys** (Bayesian-inspired)
+13. **Hauck-Anderson** (Score-based with correction)
+14. **Haldane** (Classic correction)
+15. **Jeffreys-Perks** (Conservative Bayesian)
+
+### Formal Bayesian Methods (2):
+16. **Bayes-Tail** (Equal-tailed credible interval)
+17. **Bayes-HPD** (Highest posterior density interval)
+
+# Recommendations
+
+**For most applications:** Use Newcombe or Miettinen-Nurminen methods
+
+**For regulatory submissions:** Use Exact or Bayes-Tail methods (guaranteed/high coverage)
+
+**For small samples (n < 30):** Use Miettinen-Nurminen or Newcombe
+
+**For extreme proportions:** Use Logit, Exact, or Bayes-Tail methods
+
+**For zero counts:** Use Bayes-Tail, Brown-Li Jeffreys, or Haldane
+
+**For non-inferiority trials:** Use Miettinen-Nurminen (designed for hypothesis testing)
+
+**For Bayesian analysis:** Use Bayes-Tail (equal-tailed) or Bayes-HPD (shortest interval)
+
+**For incorporating prior information:** Use Bayes-Tail or Bayes-HPD with custom priors
+
+---
+
+```{r session, echo=FALSE}
+sessionInfo()
+```

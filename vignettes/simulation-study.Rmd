@@ -1,0 +1,57 @@
+---
+title: "coverage: Simulation Study"
+author: "Package authors"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{coverage: Simulation Study}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r setup, include=FALSE}
+# Keep heavy computations disabled by default in the vignette
+knitr::opts_chunk$set(eval = FALSE, echo = TRUE, warning = FALSE, message = FALSE)
+library(coverage)
+```
+
+# Simulation Study Skeleton
+
+This vignette provides a template to run parameter-sweep simulations across
+`p1`, `p2`, and `n`. The main simulation chunk is disabled by default to
+avoid long CRAN checks; enable it locally and increase `n_sim` as needed.
+
+```{r param-sweep, eval=FALSE}
+# Example parameter grid
+params <- expand.grid(
+  p1 = seq(0.01, 0.99, by = 0.05),
+  p2 = c(0.1, 0.3, 0.5),
+  n  = c(20, 50, 100)
+)
+
+# Small illustrative run (enable locally and increase n_sim)
+results_list <- vector('list', nrow(params))
+for (i in seq_len(nrow(params))) {
+  row <- params[i, ]
+  results_list[[i]] <- compute_coverage_all(
+    p1_true = row$p1,
+    p2_true = row$p2,
+    n1 = row$n,
+    n2 = row$n,
+    alpha = 0.05,
+    n_sim = 1000, # increase for production
+    methods = "recommended",
+    verbose = FALSE
+  )
+}
+
+# Post-processing and plotting would go here
+```
+
+# Tips
+
+- Use `knitr::opts_chunk$set(cache = TRUE)` for long runs to speed up re-builds.
+- Consider `future.apply` or `parallel` to distribute simulations (watch out for reproducibility).
+
+```{r session, echo=FALSE}
+sessionInfo()
+```

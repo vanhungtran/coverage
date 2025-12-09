@@ -1,0 +1,21 @@
+Package: coverage
+Type: Package
+Title: Coverage probability and CI tools for two-proportion differences
+Version: 0.1.0
+Authors@R: c(
+    person(
+      "Jane", "Doe",
+      email = "jane@example.com",
+      role = c("aut", "cre")
+    )
+  )
+Description: Tools to compute and visualise coverage probabilities and confidence
+    intervals for the difference between two binomial proportions. Implements eleven
+    common CI methods (Wald, Newcombe, Agresti-Caffo, Exact, Logit, etc.), plus
+    plotting and helper utilities for simulation and fast approximations.
+License: MIT + file LICENSE
+Encoding: UTF-8
+LazyData: true
+RoxygenNote: 7.3.3
+Suggests: knitr, rmarkdown
+VignetteBuilder: knitr

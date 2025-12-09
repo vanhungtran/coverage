@@ -1,0 +1,63 @@
+---
+title: "coverage: Methods Walkthrough"
+author: "Package authors"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{coverage: Methods Walkthrough}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(eval = TRUE, echo = TRUE, warning = FALSE, message = FALSE, fig.high = 8, fig.width = 6)
+library(coverage)
+```
+
+# Methods Walkthrough
+
+This vignette demonstrates several CI methods on the same dataset and
+highlights differences in interval width and location.
+
+```{r example-data}
+# Example data: small sample
+x1 <- 9; n1 <- 10
+x2 <- 3; n2 <- 10
+res <- compute_diff_ci(x1, n1, x2, n2)
+print_diff_ci_summary(res)
+```
+
+# Visual comparison
+
+```{r plot-methods, fig.width=6, fig.height=4}
+# The package provides plot helpers for CI comparison. Use the results
+# object from compute_diff_ci() when appropriate.
+if (exists("plot_diff_ci_comparison")) {
+  try(plot_diff_ci_comparison(res), silent = TRUE)
+} else {
+  # Fallback: basic plot of intervals
+  plot_diff_ci_comparison <- function(results) {
+    methods <- results$Method
+    lower <- results$Lower
+    upper <- results$Upper
+    estimate <- results$Estimate
+    y <- seq_along(methods)
+    plot(NULL, xlim = c(-1,1), ylim = c(0.5, length(methods)+0.5), xaxt = 'n', xlab = 'Difference (p1 - p2)', ylab = '', main = 'CI comparison')
+    axis(1, at = seq(-1,1,by=0.2))
+    axis(2, at = y, labels = methods, las = 2)
+    for (i in seq_along(methods)) {
+      lines(c(lower[i], upper[i]), c(y[i], y[i]), lwd = 3)
+      points(estimate[i], y[i], pch = 19)
+    }
+  }
+  plot_diff_ci_comparison(res)
+}
+```
+
+# Recommendations
+
+- For small samples, prefer Newcombe or Miettinen–Nurminen.
+- For extreme proportions, consider Logit or Exact methods.
+
+```{r session, echo=FALSE}
+sessionInfo()
+```

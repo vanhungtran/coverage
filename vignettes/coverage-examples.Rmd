@@ -1,0 +1,76 @@
+---
+title: "coverage: Examples"
+author: "Package authors"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{coverage: Examples}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(eval = TRUE, echo = TRUE)
+```
+
+# Examples
+
+This vignette contains worked examples including coverage probability
+plots.
+
+```{r load-package, include=TRUE}
+# Ensure package functions are available in the vignette
+library(coverage)
+```
+
+```{r coverage-plot-fast, eval=TRUE}
+# Compute coverage across p1 values (small simulation count for vignette speed)
+coverage_df <- compute_coverage_vs_p1(p2_fixed = 0.3, n = 20,
+                                     p1_min = 0.01, p1_max = 0.99,
+                                     p1_steps = 25, alpha = 0.05,
+                                     n_sim = 200, methods = "recommended",
+                                     verbose = FALSE)
+
+# Plot results (ggplot branch — default)
+plot_coverage_vs_p1(coverage_df, p2_fixed = 0.3, n = 20)
+
+# If the legend appears clipped in your output, increase the extra margin:
+plot_coverage_vs_p1(coverage_df, p2_fixed = 0.3, n = 20, extra_legend_margin_in = 0.5)
+
+# Alternatively adjust ggplot legend x-position (normalized coordinates):
+plot_coverage_vs_p1(coverage_df, p2_fixed = 0.3, n = 20, gg_legend_x = 1.08)
+
+# Or render the legend in a separate panel (requires `cowplot` or `gridExtra`):
+plot_coverage_vs_p1(coverage_df, p2_fixed = 0.3, n = 20, legend_separate_panel = TRUE)
+```
+
+```{r coverage-plot-sim, eval=FALSE}
+# Full simulation (may take longer) - enable locally for deeper checks
+# plot_coverage_comparison(n1 = 20, n2 = 20, p2_fixed = 0.3, n_p1 = 40, n_sim = 500)
+```
+
+# Multi-panel comparison
+
+```{r multi-panel, eval=FALSE}
+plot_coverage_multi_panel(n1 = 50, n2 = 50, p2_values = c(0.2, 0.5, 0.8), n_sim = 0)
+```
+
+## Small simulation example (quick)
+
+The following runs a small simulation to estimate coverage for one method
+and a single `p1` value. This is intentionally small so it runs quickly in
+the vignette build; increase `n_sim` for more accurate results.
+
+```{r small-sim, eval=TRUE}
+set.seed(2025)
+n_sim <- 200
+p1_true <- 0.4
+p2_true <- 0.3
+n1 <- 30
+n2 <- 30
+cov_est <- calculate_coverage_single(p1_true, p2_true, n1, n2, 0.05, newcombe_hybrid_diff_ci, n_sim)
+cat('Estimated coverage (Newcombe) for', n_sim, 'simulations:', round(cov_est, 4), '\n')
+```
+
+```{r session, echo=FALSE}
+sessionInfo()
+```
